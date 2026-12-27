@@ -1,0 +1,1 @@
+"""Christmas tree decoration density service."""

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Christmas Tree Density">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f3b2e"/>
+      <stop offset="1" stop-color="#14291f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Фон -->
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+
+  <!-- Ёлка: три яруса -->
+  <path d="M32 8 L41 22 H35 L45 36 H38 L49 50 H15 L26 36 H19 L29 22 H23 Z"
+        fill="#f2e4d1"/>
+
+  <!-- Ствол -->
+  <rect x="29" y="50" width="6" height="6" rx="1.5" fill="#8b4e2f"/>
+
+  <!-- Игрушки -->
+  <circle cx="26" cy="26" r="2.6" fill="#7a1f2b"/>
+  <circle cx="38" cy="27" r="2.4" fill="#d6a354"/>
+  <circle cx="32" cy="39" r="3" fill="#7a1f2b"/>
+  <circle cx="24" cy="45" r="2.5" fill="#d6a354"/>
+  <circle cx="40" cy="46" r="2.5" fill="#7a1f2b"/>
+
+  <!-- Макушка -->
+  <path d="M32 4 L34 8 L38 8.5 L35 11 L36 15 L32 12.5 L28 15 L29 11 L26 8.5 L30 8 Z"
+        fill="#d6a354"/>
+</svg>

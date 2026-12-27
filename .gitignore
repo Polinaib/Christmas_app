@@ -6,7 +6,7 @@ runs/*
 !runs/settings/
 dataset/images/
 dataset/labels/
-*.cache
-Ultralytics/
 .env
+Ultralytics/
+*.cache
 .DS_Store

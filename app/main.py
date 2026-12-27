@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+import base64
+import os
+from io import BytesIO
+from pathlib import Path
+from typing import Annotated
+
+import uvicorn
+from fastapi import Body, FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from PIL import Image, ImageOps
+from PIL.Image import open as open_image
+
+from .analyzer import analyze, parse_result_boxes
+from .config import (
+    DEFAULT_IMGSZ,
+    ROOT,
+    STATIC_DIR,
+    TEMPLATES_DIR,
+    find_weights,
+)
+from .detector import Detector
+from .schemas import DetectResponse, HealthResponse
+from .visualizer import draw_annotations
+
+os.environ.setdefault("YOLO_CONFIG_DIR", str(ROOT / "runs" / "settings"))
+
+
+def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastAPI:
+    weights_path = weights or find_weights()
+    detector = Detector(weights_path, imgsz=imgsz)
+
+    app = FastAPI(
+        title="Christmas Tree Density API",
+        description="Детектирование новогодних игрушек и оценка плотности украшения ёлки",
+        version="1.0.0",
+    )
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+    @app.get("/")
+    def index(request: Request):
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={"imgsz": imgsz},
+        )
+
+    @app.get("/health", response_model=HealthResponse)
+    def health():
+        return {
+            "status": "ok",
+            "weights": str(weights_path),
+            "imgsz": imgsz,
+            "classes": {"tree": detector.tree_id, "toy": detector.toy_id},
+            "names": {int(k): str(v) for k, v in detector.model.names.items()},
+        }
+
+    @app.post("/detect", response_model=DetectResponse)
+    def detect(
+        photo: Annotated[bytes, Body(media_type="application/octet-stream")],
+        confidence: Annotated[float, Query(ge=0.01, le=1.0)] = 0.25,
+        iou: Annotated[float, Query(ge=0.1, le=0.95)] = 0.65,
+    ):
+        if not photo:
+            raise HTTPException(400, "Пустой файл изображения.")
+
+        try:
+            with open_image(BytesIO(photo), formats=("JPEG", "PNG")) as source:
+                image = ImageOps.exif_transpose(source).convert("RGB")
+        except (OSError, ValueError, Image.DecompressionBombError):
+            raise HTTPException(
+                400, "Не удалось открыть фото. Выберите корректный JPG или PNG."
+            ) from None
+
+        result = detector.predict(image, confidence=confidence, iou=iou, imgsz=imgsz)
+        boxes = parse_result_boxes(result)
+        report = analyze(boxes, image.size, detector.tree_id, detector.toy_id)
+
+        vis = draw_annotations(image, boxes, report, detector.tree_id, detector.toy_id)
+        buf = BytesIO()
+        vis.save(buf, format="JPEG", quality=92)
+
+        return {
+            "count": report["toys_on_tree"],
+            "confidence": confidence,
+            "imgsz": imgsz,
+            "analysis": report,
+            "image": base64.b64encode(buf.getvalue()).decode("ascii"),
+        }
+
+    return app
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--student", action="store_true", help="Использовать свежие веса из runs/student*")
+    parser.add_argument("--imgsz", type=int, default=DEFAULT_IMGSZ)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+
+    app = create_app(find_weights(prefer_student=args.student), imgsz=args.imgsz)
+    uvicorn.run(app, host=args.host, port=args.port)
