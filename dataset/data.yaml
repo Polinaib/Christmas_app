@@ -1,0 +1,6 @@
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: christmas_tree
+  1: christmas_tree_toy
