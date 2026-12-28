@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 420" role="img" aria-label="Новогодняя ёлочная игрушка">
+  <defs>
+    <radialGradient id="ballGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#b53645"/>
+      <stop offset="45%" stop-color="#7a1f2b"/>
+      <stop offset="100%" stop-color="#3d0d15"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6d58e"/>
+      <stop offset="50%" stop-color="#d6a354"/>
+      <stop offset="100%" stop-color="#8b5e24"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0b1812" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Петля подвеса -->
+  <path d="M160 12 C160 12, 136 34, 160 58 C184 34, 160 12, 160 12 Z"
+        fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="160" cy="16" r="5" fill="#d6a354"/>
+
+  <!-- Колпачок -->
+  <path d="M126 74 L194 74 L186 102 L134 102 Z" fill="url(#goldGrad)"/>
+  <rect x="122" y="64" width="76" height="12" rx="5" fill="#d6a354"/>
+  <rect x="132" y="70" width="56" height="4" rx="2" fill="#7a511d" opacity=".55"/>
+
+  <!-- Основание шара -->
+  <circle cx="160" cy="226" r="118" fill="url(#ballGrad)" filter="url(#softGlow)"/>
+
+  <!-- Блик -->
+  <ellipse cx="122" cy="176" rx="34" ry="52" transform="rotate(-24 122 176)"
+           fill="#f2e4d1" opacity="0.28"/>
+  <ellipse cx="116" cy="162" rx="12" ry="22" transform="rotate(-24 116 162)"
+           fill="#ffffff" opacity="0.35"/>
+
+  <!-- Золотые пояса -->
+  <path d="M48 196 Q160 222 272 196" fill="none" stroke="url(#goldGrad)" stroke-width="10" opacity="0.9"/>
+  <path d="M54 248 Q160 274 266 248" fill="none" stroke="url(#goldGrad)" stroke-width="10" opacity="0.9"/>
+
+  <!-- Узор снежинки по центру -->
+  <g stroke="#f2e4d1" stroke-width="3.2" stroke-linecap="round" opacity="0.92">
+    <line x1="160" y1="146" x2="160" y2="202"/>
+    <line x1="136" y1="160" x2="184" y2="188"/>
+    <line x1="184" y1="160" x2="136" y2="188"/>
+    <line x1="147" y1="151" x2="173" y2="197"/>
+    <line x1="173" y1="151" x2="147" y2="197"/>
+  </g>
+  <circle cx="160" cy="174" r="7" fill="#d6a354"/>
+
+  <!-- Маленькие звёздочки -->
+  <g fill="#d6a354" opacity="0.9">
+    <circle cx="104" cy="264" r="4"/>
+    <circle cx="216" cy="264" r="4"/>
+    <circle cx="160" cy="286" r="4.5"/>
+    <circle cx="124" cy="228" r="3"/>
+    <circle cx="196" cy="228" r="3"/>
+  </g>
+
+  <!-- Нижний узор -->
+  <path d="M128 316 Q160 332 192 316" fill="none" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="160" cy="332" r="5" fill="#f2e4d1" opacity="0.85"/>
+</svg>

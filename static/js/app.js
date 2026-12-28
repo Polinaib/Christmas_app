@@ -4,6 +4,7 @@ const fileLabel = document.getElementById("file-label");
 const dropzone = document.getElementById("dropzone");
 const submitBtn = document.getElementById("submit-btn");
 const resultSec = document.getElementById("result");
+const statsPanel = document.getElementById("stats-panel");
 
 let selectedFile = null;
 
@@ -73,20 +74,28 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
+function setFile(file) {
+  if (!file) return;
+  selectedFile = file;
+  fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
+  if (statsPanel) statsPanel.hidden = true;
+}
+
 function renderReport(data) {
   const a = data.analysis;
+  if (statsPanel) statsPanel.hidden = false;
 
   document.getElementById("count").textContent = a.toys_on_tree;
   document.getElementById("total-detected").textContent = a.toys_total_detected;
+
   document.getElementById("density-bbox").textContent = `${a.density_bbox_percent.toFixed(1)}%`;
   document.getElementById("density-crown").textContent = `${a.density_crown_percent.toFixed(1)}%`;
   document.getElementById("cv").textContent = a.uniformity_cv.toFixed(2);
-  document.getElementById("tree-area").textContent = `${Math.round(a.tree_area_bbox_px)} px²`;
-  document.getElementById("toy-area").textContent = `${Math.round(a.toy_area_px)} px²`;
 
-  const pill = document.getElementById("status-pill");
-  pill.textContent = riskLabel(a.risk_level);
-  pill.className = `status-pill ${a.risk_level}`;
+  document.getElementById("tree-area").textContent =
+    `${Math.round(a.tree_area_bbox_px).toLocaleString("ru-RU")} px²`;
+  document.getElementById("toy-area").textContent =
+    `${Math.round(a.toy_area_px).toLocaleString("ru-RU")} px²`;
 
   document.getElementById("status-banner").textContent = a.status;
 
@@ -101,7 +110,6 @@ function renderReport(data) {
   document.getElementById("avg-toy").textContent = `${a.size_stats.avg_toy_area_percent}%`;
 
   document.getElementById("preview").src = `data:image/jpeg;base64,${data.image}`;
-  document.getElementById("raw-json").textContent = JSON.stringify(data.analysis, null, 2);
 }
 
 function setTier(key, count, density) {
@@ -114,15 +122,4 @@ function setTier(key, count, density) {
   val.textContent = `${count} · ${density.toFixed(1)}%`;
   const width = Math.min(100, Math.max(4, density * 2.2));
   bar.style.width = `${width}%`;
-}
-
-function riskLabel(level) {
-  return {
-    ok: "Сбалансировано",
-    low: "Низкая плотность",
-    uneven: "Неравномерно",
-    overload: "Перегруз",
-    no_toys: "Нет игрушек",
-    no_tree: "Ёлка не найдена",
-  }[level] || "Статус";
 }

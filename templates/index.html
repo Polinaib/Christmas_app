@@ -15,124 +15,116 @@
 
   <header class="hero">
     <div class="hero-inner">
-      <div class="hero-topline">
-        <span>Christmas Event · CV Service</span>
-        <span>Joyful Season</span>
+      <div class="hero-copy">
+        <h1>Christmas Tree<br><em>Density</em></h1>
+        <p class="hero-sub">
+          Детектирование ёлочных игрушек и оценка плотности украшения ёлки
+          с расчётом ярусов, равномерности и размерного состава.
+        </p>
       </div>
-      <h1>Christmas Tree<br><em>Density</em></h1>
-      <p class="hero-sub">
-        Детектирование ёлочных игрушек и оценка плотности украшения ёлки
-        с расчётом ярусов, равномерности и размерного состава.
-      </p>
-      <div class="hero-badges">
-        <span class="badge">YOLO · {{ imgsz }}px</span>
-        <span class="badge">christmas_tree</span>
-        <span class="badge badge-cranberry">christmas_tree_toy</span>
+
+      <div class="hero-art" aria-hidden="true">
+        <img src="/static/ornament.svg" alt="" class="hero-ornament">
       </div>
     </div>
   </header>
 
-  <main class="layout">
-    <section class="panel upload-panel">
-      <div class="panel-head">
-        <h2>Проверить фото</h2>
-        <span class="snowflake">❄</span>
-      </div>
+    <main class="layout">
+        <div class="left-column">
+        <!-- Блок с прикреплением фото и кнопкой -->
+        <section class="panel upload-panel">
+            <div class="panel-head">
+            <h2>Проверить фото</h2>
+            </div>
 
-      <form id="upload-form">
-        <label for="file" class="dropzone" id="dropzone">
-          <input id="file" type="file" accept="image/jpeg,image/png" required hidden>
-          <span class="dz-icon">✦</span>
-          <strong id="file-label">Выберите JPG/PNG или перетащите файл</strong>
-          <small>Фото ёлки целиком — для корректного расчёта плотности</small>
-        </label>
+            <form id="upload-form" novalidate>
+            <label for="file" class="dropzone" id="dropzone">
+                <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+                <span class="dz-icon">✦</span>
+                <strong id="file-label">Выберите JPG/PNG или перетащите файл</strong>
+                <small>Фото ёлки целиком — для корректного расчёта плотности</small>
+            </label>
 
-        <p class="fixed-note">Порог детекции: 0.25 · imgsz 416 · iou 0.65</p>
+            <p class="fixed-note">Порог детекции: 0.25 · imgsz {{ imgsz }} · iou 0.65</p>
 
-        <button id="submit-btn" type="submit" class="btn-primary">Анализировать ёлку</button>
-      </form>
+            <button id="submit-btn" type="submit" class="btn-primary">Анализировать ёлку</button>
+            </form>
+        </section>
 
-      <div class="palette-strip" aria-label="Палитра оформления">
-        <span style="background:#1f3b2e" title="Evergreen #1f3b2e">EVERGREEN</span>
-        <span style="background:#7a1f2b" title="Cranberry #7a1f2b">CRANBERRY</span>
-        <span style="background:#f2e4d1;color:#1f3b2e" title="Vanilla Cream #f2e4d1">VANILLA</span>
-        <span style="background:#8b4e2f" title="Cinnamon #8b4e2f">CINNAMON</span>
-      </div>
-    </section>
+        <!-- Отдельный блок с метриками под панелью загрузки -->
+        <section class="panel stats-panel" id="stats-panel" hidden>
+            <div class="panel-head">
+            <h2>Показатели</h2>
+            </div>
 
-    <section id="result" class="panel result-panel" hidden>
-      <div class="panel-head">
-        <h2>Отчёт об украшении</h2>
-        <span id="status-pill" class="status-pill">—</span>
-      </div>
+            <div class="stat-stack">
+            <article class="pcard evergreen">
+                <div class="pcard-top"><span>ИГРУШКИ НА ЁЛКЕ</span></div>
+                <div class="pcard-value" id="count">—</div>
+                <div class="pcard-meta">всего найдено: <span id="total-detected">—</span></div>
+            </article>
 
-      <div class="palette-cards">
-        <article class="pcard evergreen">
-          <div class="pcard-top"><span>ИГРУШКИ НА ЁЛКЕ</span><span>❄</span></div>
-          <div class="pcard-value" id="count">—</div>
-          <div class="pcard-meta">всего найдено: <span id="total-detected">—</span></div>
-        </article>
+            <article class="pcard cranberry">
+                <div class="pcard-value" id="density-bbox">—</div>
+                <div class="pcard-meta">по кроне: <span id="density-crown">—</span></div>
+            </article>
 
-        <article class="pcard cranberry">
-          <div class="pcard-top"><span>ПЛОТНОСТЬ</span><span>❄</span></div>
-          <div class="pcard-value" id="density-bbox">—</div>
-          <div class="pcard-meta">по кроне: <span id="density-crown">—</span></div>
-        </article>
+            <article class="pcard vanilla">
+                <div class="pcard-top"><span>РАВНОМЕРНОСТЬ</span></div>
+                <div class="pcard-value" id="cv">—</div>
+                <div class="pcard-meta">CV по ярусам (ниже = ровнее)</div>
+            </article>
 
-        <article class="pcard vanilla">
-          <div class="pcard-top"><span>РАВНОМЕРНОСТЬ</span><span>❄</span></div>
-          <div class="pcard-value" id="cv">—</div>
-          <div class="pcard-meta">CV по ярусам (ниже = ровнее)</div>
-        </article>
-
-        <article class="pcard cinnamon">
-          <div class="pcard-top"><span>ПЛОЩАДЬ</span><span>❄</span></div>
-          <div class="pcard-value" id="tree-area">—</div>
-          <div class="pcard-meta">игрушки: <span id="toy-area">—</span></div>
-        </article>
-      </div>
-
-      <div class="status-banner" id="status-banner">—</div>
-
-      <div class="details-grid">
-        <div class="detail-card">
-          <h3>Ярусы кроны</h3>
-          <div class="tier" data-tier="top">
-            <div class="tier-head"><span>Верх</span><strong id="tier-top-val">0</strong></div>
-            <div class="bar"><i id="tier-top-bar"></i></div>
-          </div>
-          <div class="tier" data-tier="middle">
-            <div class="tier-head"><span>Середина</span><strong id="tier-mid-val">0</strong></div>
-            <div class="bar"><i id="tier-mid-bar"></i></div>
-          </div>
-          <div class="tier" data-tier="bottom">
-            <div class="tier-head"><span>Низ</span><strong id="tier-bot-val">0</strong></div>
-            <div class="bar"><i id="tier-bot-bar"></i></div>
-          </div>
+            <article class="pcard cinnamon">
+                <div class="pcard-top"><span>ПЛОЩАДЬ</span></div>
+                <div class="pcard-value" id="tree-area">—</div>
+                <div class="pcard-meta">игрушки: <span id="toy-area">—</span></div>
+            </article>
+            </div>
+        </section>
         </div>
 
-        <div class="detail-card">
-          <h3>Размерный состав</h3>
-          <div class="size-row"><span>Малые</span><strong id="size-small">0</strong></div>
-          <div class="size-row"><span>Средние</span><strong id="size-medium">0</strong></div>
-          <div class="size-row"><span>Крупные</span><strong id="size-large">0</strong></div>
-          <div class="size-row muted"><span>Средняя доля игрушки</span><strong id="avg-toy">0%</strong></div>
+        <section id="result" class="panel result-panel" hidden>
+        <div class="panel-head">
+            <h2>Отчёт об украшении</h2>
         </div>
-      </div>
 
-      <figure class="preview-wrap">
-        <img id="preview" alt="Результат детекции">
-        <figcaption>
-          <span>Evergreen — рамка ёлки</span>
-          <span>Cranberry — игрушки</span>
-          <span>Пунктир — границы ярусов</span>
-        </figcaption>
-      </figure>
+        <div class="status-banner" id="status-banner">—</div>
 
-      <details class="raw-json">
-        <summary>JSON-отчёт</summary>
-        <pre id="raw-json">—</pre>
-      </details>
+        <div class="details-grid">
+            <div class="detail-card">
+            <h3>Ярусы кроны</h3>
+            <div class="tier" data-tier="top">
+                <div class="tier-head"><span>Верх</span><strong id="tier-top-val">0</strong></div>
+                <div class="bar"><i id="tier-top-bar"></i></div>
+            </div>
+            <div class="tier" data-tier="middle">
+                <div class="tier-head"><span>Середина</span><strong id="tier-mid-val">0</strong></div>
+                <div class="bar"><i id="tier-mid-bar"></i></div>
+            </div>
+            <div class="tier" data-tier="bottom">
+                <div class="tier-head"><span>Низ</span><strong id="tier-bot-val">0</strong></div>
+                <div class="bar"><i id="tier-bot-bar"></i></div>
+            </div>
+            </div>
+
+            <div class="detail-card">
+            <h3>Размерный состав</h3>
+            <div class="size-row"><span>Малые</span><strong id="size-small">0</strong></div>
+            <div class="size-row"><span>Средние</span><strong id="size-medium">0</strong></div>
+            <div class="size-row"><span>Крупные</span><strong id="size-large">0</strong></div>
+            <div class="size-row muted"><span>Средняя доля игрушки</span><strong id="avg-toy">0%</strong></div>
+            </div>
+        </div>
+
+        <figure class="preview-wrap">
+            <img id="preview" alt="Результат детекции">
+            <figcaption>
+            <span>Evergreen — рамка ёлки</span>
+            <span>Cranberry — игрушки</span>
+            <span>Пунктир — границы ярусов</span>
+            </figcaption>
+        </figure>
     </section>
   </main>
 
