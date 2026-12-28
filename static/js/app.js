@@ -17,6 +17,15 @@ const COLOR_HEX = {
   other: "#8b4e2f",
 };
 
+const COLOR_GIFT = {
+  red:     { box: "#7a1f2b", ribbon: "#d6a354", sparkle: "#d6a354", bg: "#f7e3e6" },
+  gold:    { box: "#d6a354", ribbon: "#7a1f2b", sparkle: "#7a1f2b", bg: "#fbf0dc" },
+  silver:  { box: "#cfd6dc", ribbon: "#7a1f2b", sparkle: "#7a1f2b", bg: "#eef2f5" },
+  blue:    { box: "#2e4a7a", ribbon: "#d6a354", sparkle: "#d6a354", bg: "#e4ebf5" },
+  green:   { box: "#1f3b2e", ribbon: "#d6a354", sparkle: "#d6a354", bg: "#e3eee7" },
+  other:   { box: "#8b4e2f", ribbon: "#f2e4d1", sparkle: "#f2e4d1", bg: "#f6ebe1" },
+};
+
 const COLOR_RU = {
   red: "красный",
   gold: "золотой",
@@ -130,10 +139,13 @@ function setTier(key, count, density) {
 function renderReport(data) {
   const a = data.analysis || {};
 
+  const statsPanel = document.getElementById("stats-panel");
+  const resultSec = document.getElementById("result");
+
   if (statsPanel) statsPanel.hidden = false;
   if (resultSec) resultSec.hidden = false;
 
-  // Карточки показателей
+  // --- Карточки показателей ---
   setText("count", a.toys_on_tree ?? 0);
   setText("total-detected", a.toys_total_detected ?? 0);
 
@@ -142,19 +154,20 @@ function renderReport(data) {
 
   setText("cv", Number(a.uniformity_cv ?? 0).toFixed(2));
 
+  // Вместо px² показываем долю от ёлки и число игрушек
   setText("tree-area", `${Number(a.density_bbox_percent ?? 0).toFixed(1)}%`);
   setText("toy-area", `${a.toys_on_tree ?? 0} шт.`);
 
-  // Статус
+  // --- Текстовый статус ---
   setText("status-banner", a.status || "—");
 
-  // Ярусы
+  // --- Ярусы кроны ---
   const t = a.tiers || {};
   if (t.top) setTier("top", t.top.count ?? 0, t.top.tier_density_percent ?? 0);
   if (t.middle) setTier("mid", t.middle.count ?? 0, t.middle.tier_density_percent ?? 0);
   if (t.bottom) setTier("bot", t.bottom.count ?? 0, t.bottom.tier_density_percent ?? 0);
 
-  // Размерный состав
+  // --- Размерный состав ---
   const s = a.size_stats || {};
   setText("size-small", s.small ?? 0);
   setText("size-medium", s.medium ?? 0);
@@ -166,8 +179,9 @@ function renderReport(data) {
       : `${Number(s.avg_toy_area_percent ?? 0).toFixed(1)}%`;
   setText("avg-toy", avgToyValue);
 
-  // Цветовой состав
+  // --- Цветовой состав в виде подарка ---
   const cs = a.color_stats;
+  const giftBox = document.getElementById("gift-box");
   const badge = document.getElementById("dominant-color-badge");
   const shareEl = document.getElementById("dominant-color-share");
   const colorList = document.getElementById("color-list");
@@ -175,10 +189,19 @@ function renderReport(data) {
   if (cs) {
     const domKey = cs.dominant_color || "other";
     const domRu = COLOR_RU[domKey] || cs.dominant_color_ru || "другой";
+    const gift = COLOR_GIFT[domKey] || COLOR_GIFT.other;
+
+    if (giftBox) {
+      giftBox.dataset.color = domKey;
+      giftBox.style.setProperty("--gift-box", gift.box);
+      giftBox.style.setProperty("--gift-ribbon", gift.ribbon);
+      giftBox.style.setProperty("--gift-sparkle", gift.sparkle);
+    }
 
     if (badge) {
       badge.textContent = `Преобладает: ${domRu}`;
-      badge.style.background = COLOR_HEX[domKey] || "#1f3b2e";
+      badge.style.background = gift.box;
+      badge.style.color = (domKey === "gold" || domKey === "silver") ? "#3d2a1a" : "#fff";
     }
 
     if (shareEl) {
@@ -200,7 +223,7 @@ function renderReport(data) {
     }
   }
 
-  // Размеченное фото
+  // --- Размеченное изображение ---
   const preview = document.getElementById("preview");
   if (preview) {
     preview.src = `data:image/jpeg;base64,${data.image}`;

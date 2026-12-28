@@ -47,7 +47,7 @@
 
             <p class="fixed-note">Порог детекции: 0.25 · imgsz {{ imgsz }} · iou 0.65</p>
 
-            <button id="submit-btn" type="submit" class="btn-primary">Анализировать ёлку</button>
+            <button id="submit-btn" type="submit" class="btn-primary">Проанализировать ёлку</button>
             </form>
         </section>
 
@@ -116,14 +116,72 @@
                 <div class="size-row muted"><span>Средняя доля игрушки</span><strong id="avg-toy">0%</strong></div>
             </div>
             <div class="detail-card">
-            <h3>Преобладающий цвет</h3>
-            <div class="color-badge" id="dominant-color-badge">—</div>
-                <div class="size-row muted">
-                    <span>Доля игрушек этого цвета</span>
-                    <strong id="dominant-color-share">0%</strong>
-                </div>
-                <div class="color-list" id="color-list"></div>
+          <h3>Преобладающий цвет</h3>
+
+          <div class="gift-stage">
+            <div class="gift-wrap" id="gift-box" data-color="other">
+              <svg class="gift-svg" viewBox="0 0 140 140" role="img" aria-label="Новогодний подарок преобладающего цвета">
+                <defs>
+                  <filter id="giftShadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#14291f" flood-opacity="0.25"/>
+                  </filter>
+                  <linearGradient id="boxShade" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+                    <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+                    <stop offset="100%" stop-color="#000000" stop-opacity="0.24"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Тень -->
+                <ellipse cx="70" cy="122" rx="46" ry="8" fill="#1f3b2e" opacity="0.16"/>
+
+                <!-- Коробка -->
+                <g filter="url(#giftShadow)">
+                  <rect x="24" y="58" width="92" height="60" rx="6" fill="var(--gift-box, #7a1f2b)"/>
+                  <rect x="24" y="58" width="92" height="60" rx="6" fill="url(#boxShade)"/>
+
+                  <rect x="16" y="44" width="108" height="20" rx="6" fill="var(--gift-box, #7a1f2b)"/>
+                  <rect x="16" y="44" width="108" height="20" rx="6" fill="url(#boxShade)"/>
+                </g>
+
+                <!-- Вертикальная лента -->
+                <rect x="62" y="44" width="16" height="74" fill="var(--gift-ribbon, #d6a354)"/>
+                <rect x="62" y="58" width="16" height="60" fill="#000" opacity="0.08"/>
+
+                <!-- Горизонтальная лента -->
+                <rect x="24" y="82" width="92" height="12" fill="var(--gift-ribbon, #d6a354)"/>
+                <rect x="24" y="82" width="92" height="12" fill="#000" opacity="0.06"/>
+
+                <!-- Бант -->
+                <g fill="var(--gift-ribbon, #d6a354)">
+                  <path d="M70 44 C56 18 28 22 36 42 C40 52 56 50 70 44 Z"/>
+                  <path d="M70 44 C84 18 112 22 104 42 C100 52 84 50 70 44 Z"/>
+                  <path d="M68 46 C60 62 50 68 42 72 C52 68 60 58 66 48 Z" opacity="0.92"/>
+                  <path d="M72 46 C80 62 90 68 98 72 C88 68 80 58 74 48 Z" opacity="0.92"/>
+                </g>
+                <rect x="62" y="36" width="16" height="14" rx="5" fill="var(--gift-ribbon, #d6a354)"/>
+                <rect x="64" y="38" width="4" height="10" rx="2" fill="#fff" opacity="0.3"/>
+
+                <!-- Искры -->
+                <g fill="var(--gift-sparkle, #d6a354)">
+                  <path d="M22 28 l2.5 6.5 L31 37 l-6.5 2.5 L22 46 l-2.5-6.5 L13 37 l6.5-2.5 Z" opacity="0.85"/>
+                  <path d="M118 22 l2 5 L125 29 l-5 2 L118 36 l-2-5 L111 29 l5-2 Z" opacity="0.75"/>
+                  <circle cx="112" cy="54" r="2.2" opacity="0.7"/>
+                </g>
+              </svg>
             </div>
+
+            <div class="gift-info">
+              <div class="color-badge" id="dominant-color-badge">—</div>
+              <div class="size-row muted">
+                <span>Доля игрушек этого цвета</span>
+                <strong id="dominant-color-share">0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="color-list" id="color-list"></div>
+        </div>
         </div>
 
         <figure class="preview-wrap">

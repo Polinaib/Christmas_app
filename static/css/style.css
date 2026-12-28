@@ -533,3 +533,55 @@ input[type="range"] {
 .stats-panel .stat-stack {
   margin-top: 0;
 }
+
+.gift-stage {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: .6rem;
+}
+
+.gift-wrap {
+  flex: 0 0 118px;
+  width: 118px;
+  height: 118px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,.55), transparent 45%),
+    var(--vanilla);
+  border: 1px solid #e1cdb2;
+  transition: background .25s ease;
+}
+
+.gift-svg {
+  width: 104px;
+  height: 104px;
+  display: block;
+  animation: giftFloat 4.8s ease-in-out infinite;
+  transform-origin: 50% 85%;
+}
+
+.gift-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.gift-info .color-badge {
+  margin-bottom: .45rem;
+  background: var(--evergreen);
+  color: #fff;
+}
+
+@keyframes giftFloat {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-5px) rotate(1.5deg); }
+}
+
+@media (max-width: 680px) {
+  .gift-stage {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
