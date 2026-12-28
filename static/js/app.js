@@ -8,118 +8,201 @@ const statsPanel = document.getElementById("stats-panel");
 
 let selectedFile = null;
 
+const COLOR_HEX = {
+  red: "#7a1f2b",
+  gold: "#d6a354",
+  silver: "#b8b8b8",
+  blue: "#2e4a7a",
+  green: "#1f3b2e",
+  other: "#8b4e2f",
+};
+
+const COLOR_RU = {
+  red: "красный",
+  gold: "золотой",
+  silver: "серебристый",
+  blue: "синий",
+  green: "зелёный",
+  other: "другой",
+};
+
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
 function setFile(file) {
   if (!file) return;
   selectedFile = file;
-  fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
+  if (fileLabel) {
+    fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
+  }
+  if (statsPanel) statsPanel.hidden = true;
+  if (resultSec) resultSec.hidden = true;
 }
 
-fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  if (file) setFile(file);
-});
+if (fileInput) {
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (file) setFile(file);
+  });
+}
 
-["dragenter", "dragover"].forEach((ev) =>
-  dropzone.addEventListener(ev, (e) => {
+if (dropzone) {
+  ["dragenter", "dragover"].forEach((ev) =>
+    dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    })
+  );
+
+  ["dragleave", "drop"].forEach((ev) =>
+    dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+    })
+  );
+
+  dropzone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) setFile(file);
+  });
+}
+
+if (form) {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    dropzone.classList.add("dragover");
-  })
-);
 
-["dragleave", "drop"].forEach((ev) =>
-  dropzone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropzone.classList.remove("dragover");
-  })
-);
-
-dropzone.addEventListener("drop", (e) => {
-  const file = e.dataTransfer?.files?.[0];
-  if (file) setFile(file);
-});
-
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const file = selectedFile || fileInput.files?.[0];
-  if (!file) {
-    alert("Сначала выберите фото ёлки.");
-    return;
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Анализ...";
-
-  try {
-    const resp = await fetch("/detect", {
-      method: "POST",
-      headers: { "Content-Type": "application/octet-stream" },
-      body: file,
-    });
-
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.detail || `Ошибка ${resp.status}`);
+    const file = selectedFile || fileInput?.files?.[0];
+    if (!file) {
+      alert("Сначала выберите фото ёлки.");
+      return;
     }
 
-    const data = await resp.json();
-    renderReport(data);
-    resultSec.hidden = false;
-    resultSec.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (err) {
-    alert(err.message || "Не удалось выполнить запрос");
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Анализировать ёлку";
-  }
-});
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Анализ...";
+    }
 
-function setFile(file) {
-  if (!file) return;
-  selectedFile = file;
-  fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
-  if (statsPanel) statsPanel.hidden = true;
-}
+    try {
+      const resp = await fetch("/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      });
 
-function renderReport(data) {
-  const a = data.analysis;
-  if (statsPanel) statsPanel.hidden = false;
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.detail || `Ошибка ${resp.status}`);
+      }
 
-  document.getElementById("count").textContent = a.toys_on_tree;
-  document.getElementById("total-detected").textContent = a.toys_total_detected;
+      const data = await resp.json();
+      renderReport(data);
 
-  document.getElementById("density-bbox").textContent = `${a.density_bbox_percent.toFixed(1)}%`;
-  document.getElementById("density-crown").textContent = `${a.density_crown_percent.toFixed(1)}%`;
-  document.getElementById("cv").textContent = a.uniformity_cv.toFixed(2);
-
-  document.getElementById("tree-area").textContent =
-    `${Math.round(a.tree_area_bbox_px).toLocaleString("ru-RU")} px²`;
-  document.getElementById("toy-area").textContent =
-    `${Math.round(a.toy_area_px).toLocaleString("ru-RU")} px²`;
-
-  document.getElementById("status-banner").textContent = a.status;
-
-  const t = a.tiers;
-  setTier("top", t.top.count, t.top.tier_density_percent);
-  setTier("mid", t.middle.count, t.middle.tier_density_percent);
-  setTier("bot", t.bottom.count, t.bottom.tier_density_percent);
-
-  document.getElementById("size-small").textContent = a.size_stats.small;
-  document.getElementById("size-medium").textContent = a.size_stats.medium;
-  document.getElementById("size-large").textContent = a.size_stats.large;
-  document.getElementById("avg-toy").textContent = `${a.size_stats.avg_toy_area_percent}%`;
-
-  document.getElementById("preview").src = `data:image/jpeg;base64,${data.image}`;
+      if (resultSec) {
+        resultSec.hidden = false;
+        resultSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (err) {
+      alert(err.message || "Не удалось выполнить запрос");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Анализировать ёлку";
+      }
+    }
+  });
 }
 
 function setTier(key, count, density) {
   const valId = key === "mid" ? "tier-mid-val" : `tier-${key}-val`;
   const barId = key === "mid" ? "tier-mid-bar" : `tier-${key}-bar`;
+
   const val = document.getElementById(valId);
   const bar = document.getElementById(barId);
   if (!val || !bar) return;
 
-  val.textContent = `${count} · ${density.toFixed(1)}%`;
-  const width = Math.min(100, Math.max(4, density * 2.2));
+  val.textContent = `${count} · ${Number(density || 0).toFixed(1)}%`;
+  const width = Math.min(100, Math.max(4, Number(density || 0) * 2.2));
   bar.style.width = `${width}%`;
+}
+
+function renderReport(data) {
+  const a = data.analysis || {};
+
+  if (statsPanel) statsPanel.hidden = false;
+  if (resultSec) resultSec.hidden = false;
+
+  // Карточки показателей
+  setText("count", a.toys_on_tree ?? 0);
+  setText("total-detected", a.toys_total_detected ?? 0);
+
+  setText("density-bbox", `${Number(a.density_bbox_percent ?? 0).toFixed(1)}%`);
+  setText("density-crown", `${Number(a.density_crown_percent ?? 0).toFixed(1)}%`);
+
+  setText("cv", Number(a.uniformity_cv ?? 0).toFixed(2));
+
+  setText("tree-area", `${Number(a.density_bbox_percent ?? 0).toFixed(1)}%`);
+  setText("toy-area", `${a.toys_on_tree ?? 0} шт.`);
+
+  // Статус
+  setText("status-banner", a.status || "—");
+
+  // Ярусы
+  const t = a.tiers || {};
+  if (t.top) setTier("top", t.top.count ?? 0, t.top.tier_density_percent ?? 0);
+  if (t.middle) setTier("mid", t.middle.count ?? 0, t.middle.tier_density_percent ?? 0);
+  if (t.bottom) setTier("bot", t.bottom.count ?? 0, t.bottom.tier_density_percent ?? 0);
+
+  // Размерный состав
+  const s = a.size_stats || {};
+  setText("size-small", s.small ?? 0);
+  setText("size-medium", s.medium ?? 0);
+  setText("size-large", s.large ?? 0);
+
+  const avgToyValue =
+    typeof s.avg_toy_size_percent === "number"
+      ? `${s.avg_toy_size_percent.toFixed(1)}%`
+      : `${Number(s.avg_toy_area_percent ?? 0).toFixed(1)}%`;
+  setText("avg-toy", avgToyValue);
+
+  // Цветовой состав
+  const cs = a.color_stats;
+  const badge = document.getElementById("dominant-color-badge");
+  const shareEl = document.getElementById("dominant-color-share");
+  const colorList = document.getElementById("color-list");
+
+  if (cs) {
+    const domKey = cs.dominant_color || "other";
+    const domRu = COLOR_RU[domKey] || cs.dominant_color_ru || "другой";
+
+    if (badge) {
+      badge.textContent = `Преобладает: ${domRu}`;
+      badge.style.background = COLOR_HEX[domKey] || "#1f3b2e";
+    }
+
+    if (shareEl) {
+      shareEl.textContent = `${Number(cs.dominant_color_share ?? 0).toFixed(1)}%`;
+    }
+
+    if (colorList) {
+      colorList.innerHTML = "";
+      const entries = Object.entries(cs.by_color || {})
+        .filter(([, count]) => count > 0)
+        .sort((x, y) => y[1] - x[1]);
+
+      for (const [key, count] of entries) {
+        const chip = document.createElement("span");
+        chip.className = "color-chip";
+        chip.textContent = `${COLOR_RU[key] || key}: ${count}`;
+        colorList.appendChild(chip);
+      }
+    }
+  }
+
+  // Размеченное фото
+  const preview = document.getElementById("preview");
+  if (preview) {
+    preview.src = `data:image/jpeg;base64,${data.image}`;
+  }
 }

@@ -15,6 +15,14 @@ class SizeStats(BaseModel):
     medium: int
     large: int
     avg_toy_area_percent: float
+    avg_toy_size_percent: float
+
+
+class ColorStats(BaseModel):
+    by_color: dict[str, int]
+    dominant_color: str
+    dominant_color_ru: str
+    dominant_color_share: float
 
 
 class TierStats(BaseModel):
@@ -46,6 +54,7 @@ class AnalysisReport(BaseModel):
     tiers: Tiers
     status: str
     risk_level: Literal["ok", "low", "uneven", "overload", "no_toys", "no_tree"]
+    color_stats: ColorStats
 
 
 class DetectResponse(BaseModel):

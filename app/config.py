@@ -7,6 +7,9 @@ STATIC_DIR = ROOT / "static"
 DEFAULT_IMGSZ = 416
 DEFAULT_CONFIDENCE = 0.25
 DEFAULT_IOU = 0.65
+SMALL_TOY_LINEAR_RATIO = 0.045  
+LARGE_TOY_LINEAR_RATIO = 0.085   
+COLOR_CLASSES = ("red", "gold", "silver", "blue", "green", "other")
 TREE_CLASS_NAME = "christmas_tree"
 TOY_CLASS_NAME = "christmas_tree_toy"
 

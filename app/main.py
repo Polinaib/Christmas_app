@@ -80,7 +80,13 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
 
         result = detector.predict(image, confidence=confidence, iou=iou, imgsz=imgsz)
         boxes = parse_result_boxes(result)
-        report = analyze(boxes, image.size, detector.tree_id, detector.toy_id)
+        report = analyze(
+            boxes,
+            image.size,
+            detector.tree_id,
+            detector.toy_id,
+            image=image,
+        )
 
         vis = draw_annotations(image, boxes, report, detector.tree_id, detector.toy_id)
         buf = BytesIO()

@@ -2,18 +2,27 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Sequence
 
 import numpy as np
+from PIL import Image
 
 from .config import (
     HIGH_DENSITY_BBOX,
-    LARGE_TOY_RATIO,
+    LARGE_TOY_LINEAR_RATIO,
     LOW_DENSITY_BBOX,
-    SMALL_TOY_RATIO,
+    SMALL_TOY_LINEAR_RATIO,
     TREE_CENTER_TOLERANCE,
     UNEVEN_CV_THRESHOLD,
 )
+
+COLOR_RU = {
+    "red": "красный",
+    "gold": "золотой",
+    "silver": "серебристый",
+    "blue": "синий",
+    "green": "зелёный",
+    "other": "другой",
+}
 
 
 @dataclass(frozen=True)
@@ -46,32 +55,100 @@ class Box:
         return (self.y1 + self.y2) / 2.0
 
 
-def boxes_from_yolo(result) -> tuple[list[Box], list[Box]]:
-    return [], []
-
-
 def parse_result_boxes(result) -> list[Box]:
-    boxes_out: list[Box] = []
+    out: list[Box] = []
     boxes = getattr(result, "boxes", None)
     if boxes is None or len(boxes) == 0:
-        return boxes_out
+        return out
 
     xyxy = boxes.xyxy.cpu().numpy()
     confs = boxes.conf.cpu().numpy()
     clss = boxes.cls.cpu().numpy().astype(int)
 
     for (x1, y1, x2, y2), conf, cls_id in zip(xyxy, confs, clss):
-        boxes_out.append(
-            Box(float(x1), float(y1), float(x2), float(y2), float(conf), int(cls_id))
-        )
-    return boxes_out
+        out.append(Box(float(x1), float(y1), float(x2), float(y2), float(conf), int(cls_id)))
+    return out
 
 
 def _pick_main_tree(tree_boxes: list[Box]) -> Box | None:
     if not tree_boxes:
         return None
-    # самая большая по площади, при близкой площади — с большей уверенностью
     return max(tree_boxes, key=lambda b: (round(b.area, 1), b.conf))
+
+
+def _rgb_to_hsv(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    maxc = np.max(rgb, axis=-1)
+    minc = np.min(rgb, axis=-1)
+    v = maxc
+    deltac = maxc - minc
+    s = np.where(maxc > 1e-6, deltac / np.maximum(maxc, 1e-6), 0.0)
+
+    h = np.zeros_like(maxc)
+    mask = deltac > 1e-6
+    rc = np.where(mask, (maxc - r) / np.maximum(deltac, 1e-6), 0.0)
+    gc = np.where(mask, (maxc - g) / np.maximum(deltac, 1e-6), 0.0)
+    bc = np.where(mask, (maxc - b) / np.maximum(deltac, 1e-6), 0.0)
+
+    h = np.where(mask & (r == maxc), bc - gc, h)
+    h = np.where(mask & (g == maxc), 2.0 + rc - bc, h)
+    h = np.where(mask & (b == maxc), 4.0 + gc - rc, h)
+    h = (h / 6.0) % 1.0
+    return h, s, v
+
+
+def classify_toy_color(image: Image.Image | None, box: Box) -> str:
+    if image is None or box.width < 6 or box.height < 6:
+        return "other"
+
+    # Центральная часть рамки, чтобы не захватить хвою по краям
+    mx = box.width * 0.25
+    my = box.height * 0.25
+    x1 = max(0, int(box.x1 + mx))
+    y1 = max(0, int(box.y1 + my))
+    x2 = min(image.width, int(box.x2 - mx))
+    y2 = min(image.height, int(box.y2 - my))
+    if x2 <= x1 or y2 <= y1:
+        return "other"
+
+    crop = np.asarray(image.crop((x1, y1, x2, y2)), dtype=np.float32) / 255.0
+    if crop.size == 0:
+        return "other"
+
+    h, s, v = _rgb_to_hsv(crop)
+    valid = v >= 0.14
+
+    counts = {k: 0 for k in ("red", "gold", "silver", "blue", "green", "other")}
+
+    # Красный / бордовый
+    red_mask = valid & ((h <= 0.06) | (h >= 0.93)) & (s >= 0.30)
+    # Золотой / жёлтый / оранжевый
+    gold_mask = valid & (h > 0.06) & (h <= 0.20) & (s >= 0.20) & (v >= 0.22)
+    # Зелёный (игрушка; хвою стараемся отсечь центральным кропом)
+    green_mask = valid & (h > 0.20) & (h <= 0.45) & (s >= 0.28)
+    # Синий / голубой
+    blue_mask = valid & (h > 0.52) & (h <= 0.75) & (s >= 0.25)
+    # Серебристый / белый: низкая насыщенность и достаточная яркость
+    silver_mask = valid & (s < 0.22) & (v >= 0.42)
+
+    counts["red"] = int(red_mask.sum())
+    counts["gold"] = int(gold_mask.sum())
+    counts["green"] = int(green_mask.sum())
+    counts["blue"] = int(blue_mask.sum())
+    counts["silver"] = int(silver_mask.sum())
+
+    total_classified = (
+        counts["red"] + counts["gold"] + counts["green"]
+        + counts["blue"] + counts["silver"]
+    )
+    counts["other"] = max(0, int(valid.sum()) - total_classified)
+
+    # Если зелёных пикселей явно больше половины, скорее всего, это хвоя,
+    # а не зелёная игрушка — игнорируем их при выборе
+    if counts["green"] > 0.55 * max(1, int(valid.sum())):
+        counts["green"] = 0
+
+    return max(counts, key=counts.get)
 
 
 def analyze(
@@ -79,9 +156,9 @@ def analyze(
     image_size: tuple[int, int],
     tree_id: int,
     toy_id: int,
+    image: Image.Image | None = None,
 ) -> dict:
     w_img, h_img = image_size
-    image_area = float(w_img * h_img)
 
     trees = [b for b in boxes if b.cls == tree_id]
     toys = [b for b in boxes if b.cls == toy_id]
@@ -101,10 +178,8 @@ def analyze(
     tree_w = max(1.0, tx2 - tx1)
     tree_h = max(1.0, ty2 - ty1)
     tree_area_bbox = tree_w * tree_h
-    # Оценка площади треугольной кроны в bbox
     tree_area_crown = 0.5 * tree_area_bbox
 
-    # Оставляем игрушки, центр которых внутри bbox ёлки с небольшим допуском
     margin_x = tree_w * TREE_CENTER_TOLERANCE
     margin_y = tree_h * TREE_CENTER_TOLERANCE
     valid_toys = [
@@ -117,22 +192,44 @@ def analyze(
     density_bbox = toy_area_total / tree_area_bbox * 100.0
     density_crown = toy_area_total / max(1.0, tree_area_crown) * 100.0
 
-    # Размерные группы относительно площади bbox ёлки
+    # Размерный состав: линейный размер / ширина ёлки
+    ref_len = tree_w if tree_detected else float(min(w_img, h_img))
     small = medium = large = 0
     rel_areas: list[float] = []
+    rel_sizes: list[float] = []
+
     for t in valid_toys:
-        rel = t.area / tree_area_bbox
-        rel_areas.append(rel * 100.0)
-        if rel < SMALL_TOY_RATIO:
+        rel_area = t.area / tree_area_bbox * 100.0
+        rel_areas.append(rel_area)
+
+        d = math.sqrt(max(1.0, t.area))
+        rel_size = d / max(1.0, ref_len) * 100.0
+        rel_sizes.append(rel_size)
+
+        if rel_size < SMALL_TOY_LINEAR_RATIO * 100.0:
             small += 1
-        elif rel > LARGE_TOY_RATIO:
+        elif rel_size > LARGE_TOY_LINEAR_RATIO * 100.0:
             large += 1
         else:
             medium += 1
 
-    avg_rel = float(np.mean(rel_areas)) if rel_areas else 0.0
+    avg_rel_area = float(np.mean(rel_areas)) if rel_areas else 0.0
+    avg_rel_size = float(np.mean(rel_sizes)) if rel_sizes else 0.0
 
-    # Ярусы: 3 равные по высоте зоны в bbox ёлки
+    # Цветовой анализ
+    color_counter = {k: 0 for k in ("red", "gold", "silver", "blue", "green", "other")}
+    for t in valid_toys:
+        c = classify_toy_color(image, t)
+        color_counter[c] = color_counter.get(c, 0) + 1
+
+    if valid_toys:
+        dominant_color = max(color_counter, key=color_counter.get)
+        dominant_share = color_counter[dominant_color] / len(valid_toys) * 100.0
+    else:
+        dominant_color = "other"
+        dominant_share = 0.0
+
+    # Ярусы
     tier_counts = [0, 0, 0]
     tier_areas = [0.0, 0.0, 0.0]
 
@@ -147,7 +244,6 @@ def analyze(
         tier_counts[idx] += 1
         tier_areas[idx] += t.area
 
-    # Площади ярусов внутри треугольника (доли конуса: 1/9, 3/9, 5/9)
     crown_tier_areas = [
         tree_area_crown * (1 / 9),
         tree_area_crown * (3 / 9),
@@ -158,7 +254,6 @@ def analyze(
         for i in range(3)
     ]
 
-    # Коэффициент вариации по плотностям ярусов
     if valid_toys:
         arr = np.array(tier_densities, dtype=float)
         mean_d = float(arr.mean())
@@ -167,30 +262,28 @@ def analyze(
     else:
         cv = 0.0
 
-    # Статус
-    risk_level = "ok"
     tier_names = ["верх", "середина", "низ"]
+    dominant_idx = int(np.argmax(tier_areas)) if valid_toys else 0
+    dominant_tier_share = (tier_areas[dominant_idx] / max(1e-6, toy_area_total)) if valid_toys else 0.0
 
     if not tree_detected:
         risk_level = "no_tree"
-    if len(valid_toys) == 0:
+        status = "Ёлка не обнаружена, расчёт выполнен по площади кадра"
+    elif len(valid_toys) == 0:
         risk_level = "no_toys"
         status = "Игрушки на ёлке не обнаружены"
+    elif density_bbox < LOW_DENSITY_BBOX:
+        risk_level = "low"
+        status = "Низкая плотность украшения"
+    elif density_bbox > HIGH_DENSITY_BBOX:
+        risk_level = "overload"
+        status = "Высокая плотность украшения (возможен перегруз)"
+    elif cv > UNEVEN_CV_THRESHOLD or dominant_tier_share > 0.70:
+        risk_level = "uneven"
+        status = f"Неравномерное украшение: смещение к зоне «{tier_names[dominant_idx]}»"
     else:
-        dominant_idx = int(np.argmax(tier_areas))
-        dominant_share = tier_areas[dominant_idx] / max(1e-6, toy_area_total)
-        if density_bbox < LOW_DENSITY_BBOX:
-            risk_level = "low"
-            status = "Низкая плотность украшения"
-        elif density_bbox > HIGH_DENSITY_BBOX:
-            risk_level = "overload"
-            status = "Высокая плотность украшения (возможен перегруз)"
-        elif cv > UNEVEN_CV_THRESHOLD or dominant_share > 0.70:
-            risk_level = "uneven"
-            status = f"Неравномерное украшение: смещение к зоне «{tier_names[dominant_idx]}»"
-        else:
-            risk_level = "ok"
-            status = "Сбалансированное равномерное украшение"
+        risk_level = "ok"
+        status = "Сбалансированное равномерное украшение"
 
     return {
         "tree_detected": tree_detected,
@@ -218,7 +311,14 @@ def analyze(
             "small": small,
             "medium": medium,
             "large": large,
-            "avg_toy_area_percent": round(avg_rel, 2),
+            "avg_toy_area_percent": round(avg_rel_area, 2),
+            "avg_toy_size_percent": round(avg_rel_size, 2),
+        },
+        "color_stats": {
+            "by_color": color_counter,
+            "dominant_color": dominant_color,
+            "dominant_color_ru": COLOR_RU.get(dominant_color, "другой"),
+            "dominant_color_share": round(dominant_share, 1),
         },
         "tiers": {
             "top": {

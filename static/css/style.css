@@ -260,6 +260,53 @@ input[type="range"] {
 .btn-primary:hover { background: var(--cranberry-soft); }
 .btn-primary:disabled { opacity: .65; cursor: wait; }
 
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .75rem;
+}
+
+@media (max-width: 760px) {
+  .details-grid { grid-template-columns: 1fr; }
+}
+
+.color-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem .75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--evergreen);
+  margin-bottom: .5rem;
+}
+
+.color-badge::before {
+  content: "";
+  width: .8rem;
+  height: .8rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.4);
+}
+
+.color-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .5rem;
+}
+
+.color-chip {
+  font-size: .75rem;
+  padding: .2rem .5rem;
+  border-radius: 999px;
+  background: var(--vanilla);
+  color: var(--evergreen);
+  border: 1px solid #e1cdb2;
+}
+
 /* PALETTE STRIP */
 .palette-strip {
   display: grid;
