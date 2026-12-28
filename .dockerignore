@@ -1,0 +1,16 @@
+.venv
+.git
+.gitignore
+runs
+dataset
+dataset_student
+practice_images
+student_labels.zip
+tests
+__pycache__
+*.pyc
+.pytest_cache
+Ultralytics
+*.cache
+*.md
+.DS_Store
