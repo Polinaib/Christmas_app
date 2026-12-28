@@ -22,7 +22,6 @@ UNEVEN_CV_THRESHOLD = 0.55
 
 
 def find_weights(prefer_student: bool = False) -> Path:
-    """Ищет веса: сначала аргумент --student, потом weights/best.pt, потом runs."""
     candidates: list[Path] = []
 
     if prefer_student:

@@ -67,7 +67,6 @@ def draw_annotations(
     font_main = _font(16)
     font_small = _font(12)
 
-    # Рамки
     for b in boxes:
         if b.cls == tree_id:
             color = EVERGREEN
@@ -85,7 +84,6 @@ def draw_annotations(
         draw.rectangle([b.x1, b.y1, b.x2, b.y2], outline=color, width=width)
         _label(draw, (b.x1, max(18, b.y1)), tag, bg, fg, font_small)
 
-    # Ярусы и подпись плотности
     tbox = analysis.get("tree_box")
     if tbox:
         tx1, ty1, tx2, ty2 = tbox["x1"], tbox["y1"], tbox["x2"], tbox["y2"]

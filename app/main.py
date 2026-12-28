@@ -8,7 +8,6 @@ from typing import Annotated
 
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps
@@ -16,8 +15,8 @@ from PIL.Image import open as open_image
 
 from .analyzer import analyze, parse_result_boxes
 from .config import (
-    DEFAULT_IMGSZ,
     DEFAULT_CONFIDENCE,
+    DEFAULT_IMGSZ,
     DEFAULT_IOU,
     ROOT,
     STATIC_DIR,
@@ -28,7 +27,11 @@ from .detector import Detector
 from .schemas import DetectResponse, HealthResponse
 from .visualizer import draw_annotations
 
-os.environ.setdefault("YOLO_CONFIG_DIR", str(ROOT / "runs" / "settings"))
+CONFIG_DIR = ROOT / "runs" / "settings"
+CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("YOLO_CONFIG_DIR", str(CONFIG_DIR))
+
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 МБ
 
 
 def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastAPI:
@@ -61,6 +64,10 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
             "names": {int(k): str(v) for k, v in detector.model.names.items()},
         }
 
+    @app.get("/.well-known/appspecific/com.chrome.devtools.json", include_in_schema=False)
+    def chrome_devtools_probe():
+        return {}
+
     @app.post("/detect", response_model=DetectResponse)
     def detect(
         photo: Annotated[bytes, Body(media_type="application/octet-stream")],
@@ -69,6 +76,8 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
     ):
         if not photo:
             raise HTTPException(400, "Пустой файл изображения.")
+        if len(photo) > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "Файл слишком большой (максимум 15 МБ).")
 
         try:
             with open_image(BytesIO(photo), formats=("JPEG", "PNG")) as source:
@@ -107,10 +116,10 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--student", action="store_true", help="Использовать свежие веса из runs/student*")
+    parser.add_argument("--student", action="store_true")
     parser.add_argument("--imgsz", type=int, default=DEFAULT_IMGSZ)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default=os.environ.get("HOST", "0.0.0.0"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
     args = parser.parse_args()
 
     app = create_app(find_weights(prefer_student=args.student), imgsz=args.imgsz)

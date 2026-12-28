@@ -6,7 +6,15 @@ runs/*
 !runs/settings/
 dataset/images/
 dataset/labels/
-.env
-Ultralytics/
 *.cache
+Ultralytics/
+.env
 .DS_Store
+
+weights/yolo26n.pt
+weights/yolo11n.pt
+weights/yolov8n.pt
+weights/*-seg.pt
+
+!weights/best.pt
+!weights/.gitkeep

@@ -1,8 +1,12 @@
-import os
 from pathlib import Path
+import os
+import shutil
 
 ROOT = Path(__file__).resolve().parent.parent
-os.environ.setdefault("YOLO_CONFIG_DIR", str(ROOT / "runs" / "settings"))
+
+CONFIG_DIR = ROOT / "runs" / "settings"
+CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("YOLO_CONFIG_DIR", str(CONFIG_DIR))
 
 
 def main() -> None:
@@ -14,9 +18,11 @@ def main() -> None:
 
     base_weights = ROOT / "weights" / "yolo26n.pt"
     if not base_weights.exists():
-        candidates = list((ROOT / "weights").glob("*n.pt"))
+        candidates = sorted((ROOT / "weights").glob("*n.pt"))
         if not candidates:
-            raise FileNotFoundError("Положите yolo26n.pt (или другую nano-модель) в weights/")
+            raise FileNotFoundError(
+                "Положите yolo26n.pt (или другую nano-модель) в weights/"
+            )
         base_weights = candidates[0]
 
     settings = dict(
@@ -29,7 +35,7 @@ def main() -> None:
         project=str(ROOT / "runs"),
     )
 
-    model = YOLO(base_weights)
+    model = YOLO(str(base_weights))
     model.train(
         **settings,
         epochs=100,
@@ -41,10 +47,18 @@ def main() -> None:
         name="student",
     )
 
-    best = model.trainer.best
-    test = YOLO(best).val(**settings, split="test", name="test")
+    best = Path(str(model.trainer.best))
+
+    test_metrics = YOLO(str(best)).val(**settings, split="test", name="test")
+
+    target = ROOT / "weights" / "best.pt"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(best, target)
+
     print(f"\nЛучшие веса: {best}")
-    print(f"mAP50 на test: {test.box.map50:.3f}")
+    print(f"Скопировано в: {target}")
+    print(f"mAP50 на test: {test_metrics.box.map50:.3f}")
+    print(f"mAP50-95 на test: {test_metrics.box.map:.3f}")
 
 
 if __name__ == "__main__":

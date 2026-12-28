@@ -136,8 +136,6 @@ function renderReport(data) {
   if (statsPanel) statsPanel.hidden = false;
   if (dominantPanel) dominantPanel.hidden = false;
   if (resultSec) resultSec.hidden = false;
-
-  // --- Карточки показателей (в конверте) ---
   setText("count", a.toys_on_tree ?? 0);
   setText("total-detected", a.toys_total_detected ?? 0);
 
@@ -149,16 +147,13 @@ function renderReport(data) {
   setText("tree-area", `${Number(a.density_bbox_percent ?? 0).toFixed(1)}%`);
   setText("toy-area", `${a.toys_on_tree ?? 0} шт.`);
 
-  // --- Текстовый статус в отчёте ---
   setText("status-banner", a.status || "—");
 
-  // --- Ярусы кроны ---
   const t = a.tiers || {};
   if (t.top) setTier("top", t.top.count ?? 0, t.top.tier_density_percent ?? 0);
   if (t.middle) setTier("mid", t.middle.count ?? 0, t.middle.tier_density_percent ?? 0);
   if (t.bottom) setTier("bot", t.bottom.count ?? 0, t.bottom.tier_density_percent ?? 0);
 
-  // --- Размерный состав ---
   const s = a.size_stats || {};
   setText("size-small", s.small ?? 0);
   setText("size-medium", s.medium ?? 0);
@@ -170,7 +165,6 @@ function renderReport(data) {
       : `${Number(s.avg_toy_area_percent ?? 0).toFixed(1)}%`;
   setText("avg-toy", avgToyValue);
 
-  // --- Цветовой состав в виде подарка ---
   const cs = a.color_stats;
   const giftBox = document.getElementById("gift-box");
   const badge = document.getElementById("dominant-color-badge");
@@ -214,7 +208,6 @@ function renderReport(data) {
     }
   }
 
-  // --- Размеченное изображение ---
   const preview = document.getElementById("preview");
   if (preview) {
     preview.src = `data:image/jpeg;base64,${data.image}`;
