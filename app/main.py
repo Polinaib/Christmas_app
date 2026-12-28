@@ -17,6 +17,8 @@ from PIL.Image import open as open_image
 from .analyzer import analyze, parse_result_boxes
 from .config import (
     DEFAULT_IMGSZ,
+    DEFAULT_CONFIDENCE,
+    DEFAULT_IOU,
     ROOT,
     STATIC_DIR,
     TEMPLATES_DIR,
@@ -62,8 +64,8 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
     @app.post("/detect", response_model=DetectResponse)
     def detect(
         photo: Annotated[bytes, Body(media_type="application/octet-stream")],
-        confidence: Annotated[float, Query(ge=0.01, le=1.0)] = 0.25,
-        iou: Annotated[float, Query(ge=0.1, le=0.95)] = 0.65,
+        confidence: Annotated[float, Query(ge=0.01, le=1.0)] = DEFAULT_CONFIDENCE,
+        iou: Annotated[float, Query(ge=0.1, le=0.95)] = DEFAULT_IOU,
     ):
         if not photo:
             raise HTTPException(400, "Пустой файл изображения.")

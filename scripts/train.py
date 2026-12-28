@@ -32,7 +32,7 @@ def main() -> None:
     model = YOLO(base_weights)
     model.train(
         **settings,
-        epochs=80,
+        epochs=100,
         seed=42,
         mosaic=0.35,
         scale=0.30,

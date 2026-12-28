@@ -2,35 +2,21 @@ const form = document.getElementById("upload-form");
 const fileInput = document.getElementById("file");
 const fileLabel = document.getElementById("file-label");
 const dropzone = document.getElementById("dropzone");
-const confInput = document.getElementById("conf");
-const confVal = document.getElementById("conf-val");
 const submitBtn = document.getElementById("submit-btn");
 const resultSec = document.getElementById("result");
 
-function syncConf() {
-  confVal.textContent = Number(confInput.value).toFixed(2);
-}
-
-confInput.addEventListener("input", syncConf);
-
-document.querySelectorAll(".presets .chip").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    confInput.value = btn.dataset.conf;
-    syncConf();
-  });
-});
+let selectedFile = null;
 
 function setFile(file) {
   if (!file) return;
-  fileInput.files = createFileList(file);
+  selectedFile = file;
   fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
 }
 
-function createFileList(file) {
-  const dt = new DataTransfer();
-  dt.items.add(file);
-  return dt.files;
-}
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (file) setFile(file);
+});
 
 ["dragenter", "dragover"].forEach((ev) =>
   dropzone.addEventListener(ev, (e) => {
@@ -51,14 +37,10 @@ dropzone.addEventListener("drop", (e) => {
   if (file) setFile(file);
 });
 
-fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  if (file) fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
-});
-
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const file = fileInput.files?.[0];
+
+  const file = selectedFile || fileInput.files?.[0];
   if (!file) {
     alert("Сначала выберите фото ёлки.");
     return;
@@ -68,8 +50,7 @@ form.addEventListener("submit", async (e) => {
   submitBtn.textContent = "Анализ...";
 
   try {
-    const conf = Number(confInput.value).toFixed(2);
-    const resp = await fetch(`/detect?confidence=${conf}`, {
+    const resp = await fetch("/detect", {
       method: "POST",
       headers: { "Content-Type": "application/octet-stream" },
       body: file,
@@ -107,8 +88,7 @@ function renderReport(data) {
   pill.textContent = riskLabel(a.risk_level);
   pill.className = `status-pill ${a.risk_level}`;
 
-  const banner = document.getElementById("status-banner");
-  banner.textContent = a.status;
+  document.getElementById("status-banner").textContent = a.status;
 
   const t = a.tiers;
   setTier("top", t.top.count, t.top.tier_density_percent);
@@ -125,8 +105,12 @@ function renderReport(data) {
 }
 
 function setTier(key, count, density) {
-  const val = document.getElementById(key === "mid" ? "tier-mid-val" : `tier-${key}-val`);
-  const bar = document.getElementById(key === "mid" ? "tier-mid-bar" : `tier-${key}-bar`);
+  const valId = key === "mid" ? "tier-mid-val" : `tier-${key}-val`;
+  const barId = key === "mid" ? "tier-mid-bar" : `tier-${key}-bar`;
+  const val = document.getElementById(valId);
+  const bar = document.getElementById(barId);
+  if (!val || !bar) return;
+
   val.textContent = `${count} · ${density.toFixed(1)}%`;
   const width = Math.min(100, Math.max(4, density * 2.2));
   bar.style.width = `${width}%`;
