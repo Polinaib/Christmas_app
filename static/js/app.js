@@ -5,26 +5,9 @@ const dropzone = document.getElementById("dropzone");
 const submitBtn = document.getElementById("submit-btn");
 const resultSec = document.getElementById("result");
 const statsPanel = document.getElementById("stats-panel");
+const dominantPanel = document.getElementById("dominant-panel");
 
 let selectedFile = null;
-
-const COLOR_HEX = {
-  red: "#7a1f2b",
-  gold: "#d6a354",
-  silver: "#b8b8b8",
-  blue: "#2e4a7a",
-  green: "#1f3b2e",
-  other: "#8b4e2f",
-};
-
-const COLOR_GIFT = {
-  red:     { box: "#7a1f2b", ribbon: "#d6a354", sparkle: "#d6a354", bg: "#f7e3e6" },
-  gold:    { box: "#d6a354", ribbon: "#7a1f2b", sparkle: "#7a1f2b", bg: "#fbf0dc" },
-  silver:  { box: "#cfd6dc", ribbon: "#7a1f2b", sparkle: "#7a1f2b", bg: "#eef2f5" },
-  blue:    { box: "#2e4a7a", ribbon: "#d6a354", sparkle: "#d6a354", bg: "#e4ebf5" },
-  green:   { box: "#1f3b2e", ribbon: "#d6a354", sparkle: "#d6a354", bg: "#e3eee7" },
-  other:   { box: "#8b4e2f", ribbon: "#f2e4d1", sparkle: "#f2e4d1", bg: "#f6ebe1" },
-};
 
 const COLOR_RU = {
   red: "красный",
@@ -33,6 +16,15 @@ const COLOR_RU = {
   blue: "синий",
   green: "зелёный",
   other: "другой",
+};
+
+const COLOR_GIFT = {
+  red:    { box: "#7a1f2b", ribbon: "#d6a354", sparkle: "#d6a354" },
+  gold:   { box: "#d6a354", ribbon: "#7a1f2b", sparkle: "#7a1f2b" },
+  silver: { box: "#cfd6dc", ribbon: "#7a1f2b", sparkle: "#7a1f2b" },
+  blue:   { box: "#2e4a7a", ribbon: "#d6a354", sparkle: "#d6a354" },
+  green:  { box: "#1f3b2e", ribbon: "#d6a354", sparkle: "#d6a354" },
+  other:  { box: "#8b4e2f", ribbon: "#f2e4d1", sparkle: "#f2e4d1" },
 };
 
 function setText(id, value) {
@@ -47,6 +39,7 @@ function setFile(file) {
     fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
   }
   if (statsPanel) statsPanel.hidden = true;
+  if (dominantPanel) dominantPanel.hidden = true;
   if (resultSec) resultSec.hidden = true;
 }
 
@@ -131,21 +124,20 @@ function setTier(key, count, density) {
   const bar = document.getElementById(barId);
   if (!val || !bar) return;
 
-  val.textContent = `${count} · ${Number(density || 0).toFixed(1)}%`;
-  const width = Math.min(100, Math.max(4, Number(density || 0) * 2.2));
+  const d = Number(density || 0);
+  val.textContent = `${count} · ${d.toFixed(1)}%`;
+  const width = Math.min(100, Math.max(4, d * 2.2));
   bar.style.width = `${width}%`;
 }
 
 function renderReport(data) {
   const a = data.analysis || {};
 
-  const statsPanel = document.getElementById("stats-panel");
-  const resultSec = document.getElementById("result");
-
   if (statsPanel) statsPanel.hidden = false;
+  if (dominantPanel) dominantPanel.hidden = false;
   if (resultSec) resultSec.hidden = false;
 
-  // --- Карточки показателей ---
+  // --- Карточки показателей (в конверте) ---
   setText("count", a.toys_on_tree ?? 0);
   setText("total-detected", a.toys_total_detected ?? 0);
 
@@ -154,11 +146,10 @@ function renderReport(data) {
 
   setText("cv", Number(a.uniformity_cv ?? 0).toFixed(2));
 
-  // Вместо px² показываем долю от ёлки и число игрушек
   setText("tree-area", `${Number(a.density_bbox_percent ?? 0).toFixed(1)}%`);
   setText("toy-area", `${a.toys_on_tree ?? 0} шт.`);
 
-  // --- Текстовый статус ---
+  // --- Текстовый статус в отчёте ---
   setText("status-banner", a.status || "—");
 
   // --- Ярусы кроны ---
