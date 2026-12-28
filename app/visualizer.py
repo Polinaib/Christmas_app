@@ -14,18 +14,21 @@ GOLD = (214, 163, 84)
 def _font(size: int):
     candidates = [
         ROOT / "Ultralytics" / "Arial.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "C:/Windows/Fonts/arial.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     ]
     for path in candidates:
-        if path.exists():
-            try:
-                return ImageFont.truetype(str(path), size)
-            except OSError:
-                pass
+        try:
+            if hasattr(path, "exists") and not path.exists():
+                continue
+            return ImageFont.truetype(str(path), size)
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 
-def _dashed_line(draw: ImageDraw.ImageDraw, p1, p2, fill, width=2, dash=10, gap=7):
+def _dashed_line(draw, p1, p2, fill, width=2, dash=10, gap=7):
     x1, y1 = p1
     x2, y2 = p2
     length = max(1.0, ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5)
@@ -42,40 +45,28 @@ def _dashed_line(draw: ImageDraw.ImageDraw, p1, p2, fill, width=2, dash=10, gap=
         pos += dash + gap
 
 
-def _label(draw: ImageDraw.ImageDraw, xy, text: str, bg, fg, font):
-    x, y = xy
+def _label(draw, xy, text, bg, fg, font):
+    x, y = float(xy[0]), float(xy[1])
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     pad = 4
-    draw.rounded_rectangle(
-        [x, y - th - pad * 2, x + tw + pad * 2, y],
-        radius=4,
-        fill=bg,
-    )
+    draw.rounded_rectangle([x, y - th - pad * 2, x + tw + pad * 2, y], radius=4, fill=bg)
     draw.text((x + pad, y - th - pad), text, fill=fg, font=font)
 
 
-def draw_annotations(
-    image: Image.Image,
-    boxes: list,
-    analysis: dict,
-    tree_id: int,
-    toy_id: int,
-) -> Image.Image:
-    vis = image.convert("RGB").copy()
+def draw_annotations(image: Image.Image, boxes: list, analysis: dict, tree_id: int, toy_id: int) -> Image.Image:
+    vis = image.copy() if image.mode == "RGB" else image.convert("RGB")
     draw = ImageDraw.Draw(vis)
     font_main = _font(16)
     font_small = _font(12)
 
     for b in boxes:
         if b.cls == tree_id:
-            color = EVERGREEN
-            width = 4
+            color, width = EVERGREEN, 4
             tag = f"christmas_tree {b.conf:.2f}"
             bg, fg = EVERGREEN, VANILLA
         elif b.cls == toy_id:
-            color = CRANBERRY
-            width = 2
+            color, width = CRANBERRY, 2
             tag = f"{b.conf:.2f}"
             bg, fg = CRANBERRY, VANILLA
         else:
@@ -88,7 +79,7 @@ def draw_annotations(
     if tbox:
         tx1, ty1, tx2, ty2 = tbox["x1"], tbox["y1"], tbox["x2"], tbox["y2"]
         h = ty2 - ty1
-        for frac, name in ((1 / 3, "верх / mid"), (2 / 3, "середина / низ")):
+        for frac in (1 / 3, 2 / 3):
             y = ty1 + h * frac
             _dashed_line(draw, (tx1, y), (tx2, y), VANILLA, width=2)
             _dashed_line(draw, (tx1, y + 1), (tx2, y + 1), CINNAMON, width=1)

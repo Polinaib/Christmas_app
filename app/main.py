@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import base64
+import gc
+import logging
 import os
 from io import BytesIO
 from pathlib import Path
@@ -30,7 +32,10 @@ CONFIG_DIR = ROOT / "runs" / "settings"
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("YOLO_CONFIG_DIR", str(CONFIG_DIR))
 
-MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_SIDE = 1024
+
+logger = logging.getLogger("uvicorn.error")
 
 
 def _get_detector_names(detector) -> dict[int, str]:
@@ -90,7 +95,9 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
         if not photo:
             raise HTTPException(400, "Пустой файл изображения.")
         if len(photo) > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "Файл слишком большой (максимум 15 МБ).")
+            raise HTTPException(413, "Файл слишком большой (максимум 5 МБ).")
+
+        logger.info("detect start: bytes=%s", len(photo))
 
         try:
             with open_image(BytesIO(photo), formats=("JPEG", "PNG")) as source:
@@ -100,27 +107,48 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
                 400, "Не удалось открыть фото. Выберите корректный JPG или PNG."
             ) from None
 
-        result = detector.predict(image, confidence=confidence, iou=iou, imgsz=imgsz)
-        boxes = parse_result_boxes(result)
-        report = analyze(
-            boxes,
-            image.size,
-            detector.tree_id,
-            detector.toy_id,
-            image=image,
-        )
+        photo = b""
 
-        vis = draw_annotations(image, boxes, report, detector.tree_id, detector.toy_id)
-        buf = BytesIO()
-        vis.save(buf, format="JPEG", quality=92)
+        if max(image.size) > MAX_IMAGE_SIDE:
+            ratio = MAX_IMAGE_SIDE / max(image.size)
+            new_size = (
+                max(1, int(image.width * ratio)),
+                max(1, int(image.height * ratio)),
+            )
+            image = image.resize(new_size, Image.Resampling.LANCZOS)
 
-        return {
-            "count": report["toys_on_tree"],
-            "confidence": confidence,
-            "imgsz": imgsz,
-            "analysis": report,
-            "image": base64.b64encode(buf.getvalue()).decode("ascii"),
-        }
+        try:
+            result = detector.predict(image, confidence=confidence, iou=iou, imgsz=imgsz)
+            boxes = parse_result_boxes(result)
+            report = analyze(
+                boxes,
+                image.size,
+                detector.tree_id,
+                detector.toy_id,
+                image=image,
+            )
+
+            vis = draw_annotations(image, boxes, report, detector.tree_id, detector.toy_id)
+            buf = BytesIO()
+            vis.save(buf, format="JPEG", quality=85)
+
+            out = {
+                "count": report["toys_on_tree"],
+                "confidence": confidence,
+                "imgsz": imgsz,
+                "analysis": report,
+                "image": base64.b64encode(buf.getvalue()).decode("ascii"),
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.exception("detect failed")
+            raise HTTPException(500, f"Ошибка обработки изображения: {exc}") from None
+        finally:
+            gc.collect()
+
+        logger.info("detect done: toys=%s", out["count"])
+        return out
 
     return app
 

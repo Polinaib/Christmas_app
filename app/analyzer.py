@@ -58,10 +58,13 @@ class Box:
 def parse_result_boxes(result) -> list[Box]:
     out: list[Box] = []
     boxes = getattr(result, "boxes", None)
-    if boxes is None or len(boxes) == 0:
+    if boxes is None:
         return out
 
     xyxy = boxes.xyxy.cpu().numpy()
+    if len(xyxy) == 0:
+        return out
+
     confs = boxes.conf.cpu().numpy()
     clss = boxes.cls.cpu().numpy().astype(int)
 
@@ -101,7 +104,6 @@ def classify_toy_color(image: Image.Image | None, box: Box) -> str:
     if image is None or box.width < 6 or box.height < 6:
         return "other"
 
-    # Центральная часть рамки, чтобы не захватить хвою по краям
     mx = box.width * 0.25
     my = box.height * 0.25
     x1 = max(0, int(box.x1 + mx))
@@ -120,15 +122,10 @@ def classify_toy_color(image: Image.Image | None, box: Box) -> str:
 
     counts = {k: 0 for k in ("red", "gold", "silver", "blue", "green", "other")}
 
-    # Красный / бордовый
     red_mask = valid & ((h <= 0.06) | (h >= 0.93)) & (s >= 0.30)
-    # Золотой / жёлтый / оранжевый
     gold_mask = valid & (h > 0.06) & (h <= 0.20) & (s >= 0.20) & (v >= 0.22)
-    # Зелёный (игрушка; хвою стараемся отсечь центральным кропом)
     green_mask = valid & (h > 0.20) & (h <= 0.45) & (s >= 0.28)
-    # Синий / голубой
     blue_mask = valid & (h > 0.52) & (h <= 0.75) & (s >= 0.25)
-    # Серебристый / белый: низкая насыщенность и достаточная яркость
     silver_mask = valid & (s < 0.22) & (v >= 0.42)
 
     counts["red"] = int(red_mask.sum())
@@ -143,8 +140,6 @@ def classify_toy_color(image: Image.Image | None, box: Box) -> str:
     )
     counts["other"] = max(0, int(valid.sum()) - total_classified)
 
-    # Если зелёных пикселей явно больше половины, скорее всего, это хвоя,
-    # а не зелёная игрушка — игнорируем их при выборе
     if counts["green"] > 0.55 * max(1, int(valid.sum())):
         counts["green"] = 0
 
@@ -192,7 +187,6 @@ def analyze(
     density_bbox = toy_area_total / tree_area_bbox * 100.0
     density_crown = toy_area_total / max(1.0, tree_area_crown) * 100.0
 
-    # Размерный состав: линейный размер / ширина ёлки
     ref_len = tree_w if tree_detected else float(min(w_img, h_img))
     small = medium = large = 0
     rel_areas: list[float] = []
@@ -216,7 +210,6 @@ def analyze(
     avg_rel_area = float(np.mean(rel_areas)) if rel_areas else 0.0
     avg_rel_size = float(np.mean(rel_sizes)) if rel_sizes else 0.0
 
-    # Цветовой анализ
     color_counter = {k: 0 for k in ("red", "gold", "silver", "blue", "green", "other")}
     for t in valid_toys:
         c = classify_toy_color(image, t)
@@ -229,7 +222,6 @@ def analyze(
         dominant_color = "other"
         dominant_share = 0.0
 
-    # Ярусы
     tier_counts = [0, 0, 0]
     tier_areas = [0.0, 0.0, 0.0]
 

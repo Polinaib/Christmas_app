@@ -15,7 +15,7 @@ class SizeStats(BaseModel):
     medium: int
     large: int
     avg_toy_area_percent: float
-    avg_toy_size_percent: float
+    avg_toy_size_percent: float = 0.0
 
 
 class ColorStats(BaseModel):
@@ -47,14 +47,18 @@ class AnalysisReport(BaseModel):
     toy_area_px: float
     tree_area_bbox_px: float
     tree_area_crown_px: float
-    density_bbox_percent: float = Field(description="Суммарная площадь игрушек / площадь bbox ёлки")
-    density_crown_percent: float = Field(description="Суммарная площадь игрушек / оценка площади конуса (0.5*w*h)")
+    density_bbox_percent: float = Field(
+        description="Суммарная площадь игрушек / площадь bbox ёлки"
+    )
+    density_crown_percent: float = Field(
+        description="Суммарная площадь игрушек / оценка площади конуса (0.5*w*h)"
+    )
     uniformity_cv: float
     size_stats: SizeStats
+    color_stats: ColorStats
     tiers: Tiers
     status: str
     risk_level: Literal["ok", "low", "uneven", "overload", "no_toys", "no_tree"]
-    color_stats: ColorStats
 
 
 class DetectResponse(BaseModel):
@@ -62,7 +66,7 @@ class DetectResponse(BaseModel):
     confidence: float
     imgsz: int
     analysis: AnalysisReport
-    image: str  
+    image: str
 
 
 class HealthResponse(BaseModel):

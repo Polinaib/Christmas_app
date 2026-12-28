@@ -47,6 +47,10 @@ class OnnxDetector:
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
         opts.inter_op_num_threads = 1
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+
         self.session = ort.InferenceSession(
             str(self.weights_path),
             sess_options=opts,
@@ -165,9 +169,7 @@ class OnnxDetector:
         x1, y1, x2, y2 = cand[:, 0], cand[:, 1], cand[:, 2], cand[:, 3]
         cls_col = cand[:, 5]
 
-        xyxy_like = bool(
-            np.mean((x2 >= x1 - 1e-3) & (y2 >= y1 - 1e-3)) > 0.9
-        )
+        xyxy_like = bool(np.mean((x2 >= x1 - 1e-3) & (y2 >= y1 - 1e-3)) > 0.9)
         int_cls = bool(
             np.all(np.isclose(cls_col, np.round(cls_col), atol=1e-3))
             and np.all((cls_col >= -1) & (cls_col < 100))
@@ -208,8 +210,8 @@ class OnnxDetector:
             )
 
         boxes = self._scale_to_original(boxes, orig_w, orig_h, scale, pad_x, pad_y)
-
         valid = (boxes[:, 2] > boxes[:, 0]) & (boxes[:, 3] > boxes[:, 1])
+
         return _ResultAdapter(
             boxes[valid].astype(np.float32),
             scores[valid].astype(np.float32),
@@ -277,7 +279,6 @@ class OnnxDetector:
         inp, scale, pad_x, pad_y = self._letterbox(image)
 
         raw = self.session.run([self.output_name], {self.input_name: inp})[0]
-
         if raw.ndim == 3:
             raw = raw[0]
 
