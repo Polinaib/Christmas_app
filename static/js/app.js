@@ -3,6 +3,7 @@ const fileInput = document.getElementById("file");
 const fileLabel = document.getElementById("file-label");
 const dropzone = document.getElementById("dropzone");
 const submitBtn = document.getElementById("submit-btn");
+const defaultSubmitText = submitBtn ? submitBtn.textContent.trim() : "Проанализировать ёлку";
 const resultSec = document.getElementById("result");
 const statsPanel = document.getElementById("stats-panel");
 const dominantPanel = document.getElementById("dominant-panel");
@@ -32,12 +33,30 @@ function setText(id, value) {
   if (el) el.textContent = value;
 }
 
+function shortFileName(name, max = 26) {
+  if (!name || name.length <= max) return name;
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 && name.length - dot <= 6 ? name.slice(dot) : "";
+  const base = ext ? name.slice(0, dot) : name;
+
+  const tailLen = 6;
+  const headLen = Math.max(6, max - ext.length - tailLen - 1);
+  const head = base.slice(0, headLen);
+  const tail = base.slice(-tailLen);
+
+  return `${head}…${tail}${ext}`;
+}
+
 function setFile(file) {
   if (!file) return;
   selectedFile = file;
+
   if (fileLabel) {
-    fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} КБ)`;
+    const sizeKb = (file.size / 1024).toFixed(0);
+    fileLabel.textContent = `${shortFileName(file.name)} (${sizeKb} КБ)`;
+    fileLabel.title = `${file.name} (${sizeKb} КБ)`;
   }
+
   if (statsPanel) statsPanel.hidden = true;
   if (dominantPanel) dominantPanel.hidden = true;
   if (resultSec) resultSec.hidden = true;
@@ -81,9 +100,14 @@ if (form) {
       return;
     }
 
+    let slowTimer = null;
+
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Анализ...";
+      slowTimer = setTimeout(() => {
+        if (submitBtn) submitBtn.textContent = "Сервер просыпается...";
+      }, 5000);
     }
 
     try {
@@ -108,9 +132,10 @@ if (form) {
     } catch (err) {
       alert(err.message || "Не удалось выполнить запрос");
     } finally {
+      if (slowTimer) clearTimeout(slowTimer);
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Проанализировать ёлку";
+        submitBtn.textContent = defaultSubmitText;
       }
     }
   });
@@ -136,6 +161,7 @@ function renderReport(data) {
   if (statsPanel) statsPanel.hidden = false;
   if (dominantPanel) dominantPanel.hidden = false;
   if (resultSec) resultSec.hidden = false;
+
   setText("count", a.toys_on_tree ?? 0);
   setText("total-detected", a.toys_total_detected ?? 0);
 
