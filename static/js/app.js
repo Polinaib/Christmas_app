@@ -110,7 +110,7 @@ if (form) {
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Анализировать ёлку";
+        submitBtn.textContent = "Проанализировать ёлку";
       }
     }
   });
