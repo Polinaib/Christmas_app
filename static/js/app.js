@@ -33,14 +33,14 @@ function setText(id, value) {
   if (el) el.textContent = value;
 }
 
-function shortFileName(name, max = 26) {
+function shortFileName(name, max = 28) {
   if (!name || name.length <= max) return name;
   const dot = name.lastIndexOf(".");
   const ext = dot > 0 && name.length - dot <= 6 ? name.slice(dot) : "";
   const base = ext ? name.slice(0, dot) : name;
 
   const tailLen = 6;
-  const headLen = Math.max(6, max - ext.length - tailLen - 1);
+  const headLen = Math.max(8, max - ext.length - tailLen - 1);
   const head = base.slice(0, headLen);
   const tail = base.slice(-tailLen);
 
