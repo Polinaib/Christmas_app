@@ -1,8 +1,10 @@
 .venv
 .git
 .gitignore
+.env
 runs
-dataset
+dataset/images
+dataset/labels
 dataset_student
 practice_images
 student_labels.zip
@@ -12,5 +14,10 @@ __pycache__
 .pytest_cache
 Ultralytics
 *.cache
-*.md
 .DS_Store
+
+weights/yolo26n.pt
+weights/yolo11n.pt
+weights/yolov8n.pt
+weights/*-seg.pt
+weights/best.pt

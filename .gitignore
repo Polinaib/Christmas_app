@@ -2,10 +2,12 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-runs/*
-!runs/settings/
+runs/
 dataset/images/
 dataset/labels/
+dataset_student/
+practice_images/
+student_labels.zip
 *.cache
 Ultralytics/
 .env
@@ -15,6 +17,3 @@ weights/yolo26n.pt
 weights/yolo11n.pt
 weights/yolov8n.pt
 weights/*-seg.pt
-
-!weights/best.pt
-!weights/.gitkeep

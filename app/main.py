@@ -24,6 +24,7 @@ from .config import (
     find_weights,
 )
 from .detector import Detector
+from .onnx_detector import OnnxDetector
 from .schemas import DetectResponse, HealthResponse
 from .visualizer import draw_annotations
 
@@ -31,12 +32,24 @@ CONFIG_DIR = ROOT / "runs" / "settings"
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("YOLO_CONFIG_DIR", str(CONFIG_DIR))
 
-MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 МБ
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+
+def _get_detector_names(detector) -> dict[int, str]:
+    if hasattr(detector, "names") and detector.names:
+        return {int(k): str(v) for k, v in detector.names.items()}
+    if hasattr(detector, "model") and hasattr(detector.model, "names"):
+        return {int(k): str(v) for k, v in detector.model.names.items()}
+    return {}
 
 
 def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastAPI:
     weights_path = weights or find_weights()
-    detector = Detector(weights_path, imgsz=imgsz)
+
+    if weights_path.suffix.lower() == ".onnx":
+        detector = OnnxDetector(weights_path, imgsz=imgsz)
+    else:
+        detector = Detector(weights_path, imgsz=imgsz)
 
     app = FastAPI(
         title="Christmas Tree Density API",
@@ -61,7 +74,7 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
             "weights": str(weights_path),
             "imgsz": imgsz,
             "classes": {"tree": detector.tree_id, "toy": detector.toy_id},
-            "names": {int(k): str(v) for k, v in detector.model.names.items()},
+            "names": _get_detector_names(detector),
         }
 
     @app.get("/.well-known/appspecific/com.chrome.devtools.json", include_in_schema=False)

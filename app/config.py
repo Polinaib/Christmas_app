@@ -20,9 +20,10 @@ LOW_DENSITY_BBOX = 3.0
 HIGH_DENSITY_BBOX = 22.0          
 UNEVEN_CV_THRESHOLD = 0.55
 
-
 def find_weights(prefer_student: bool = False) -> Path:
     candidates: list[Path] = []
+
+    candidates.append(ROOT / "weights" / "best.onnx")
 
     if prefer_student:
         candidates.extend(
@@ -36,20 +37,12 @@ def find_weights(prefer_student: bool = False) -> Path:
     candidates.extend([
         ROOT / "weights" / "best.pt",
         ROOT / "weights" / "demo_best.pt",
-        ROOT / "runs" / "student" / "weights" / "best.pt",
     ])
-    candidates.extend(
-        sorted(
-            (ROOT / "runs").glob("**/weights/best.pt"),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
-    )
 
     for path in candidates:
         if path.exists():
             return path
 
     raise FileNotFoundError(
-        "Не найдены веса модели. Положите best.pt в weights/ или обучите модель."
+        "Не найдены веса модели. Положите best.onnx (или best.pt) в weights/."
     )
