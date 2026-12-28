@@ -23,8 +23,6 @@ from .config import (
     TEMPLATES_DIR,
     find_weights,
 )
-from .detector import Detector
-from .onnx_detector import OnnxDetector
 from .schemas import DetectResponse, HealthResponse
 from .visualizer import draw_annotations
 
@@ -47,8 +45,10 @@ def create_app(weights: Path | None = None, imgsz: int = DEFAULT_IMGSZ) -> FastA
     weights_path = weights or find_weights()
 
     if weights_path.suffix.lower() == ".onnx":
+        from .onnx_detector import OnnxDetector
         detector = OnnxDetector(weights_path, imgsz=imgsz)
     else:
+        from .detector import Detector
         detector = Detector(weights_path, imgsz=imgsz)
 
     app = FastAPI(
